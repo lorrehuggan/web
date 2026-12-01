@@ -1,0 +1,35 @@
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env
+.nitro
+.tanstack
+.wrangler
+.output
+.vinxi
+__unconfig*
+todos.json
+
+# env
+.env.*
+!.env.example
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# nix / direnv
+.direnv/
+result
+
+# logs
+*.log
+
+# agent skills (local only)
+.agents/skills/
+.claude/skills/
+skills-lock.json

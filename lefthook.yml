@@ -1,0 +1,19 @@
+# Git hooks. Installed automatically by `npm install` (see the `prepare` script).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: '*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md,css,yml,yaml}'
+      run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: '*.{js,jsx,ts,tsx,mjs,cjs}'
+      run: npx oxlint --deny-warnings --no-error-on-unmatched-pattern {staged_files}
+    - name: lint-css
+      glob: '*.css'
+      run: npx stylelint --max-warnings 0 {staged_files}
+
+pre-push:
+  jobs:
+    - name: typecheck
+      run: npm run typecheck
