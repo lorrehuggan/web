@@ -65,8 +65,8 @@ The dev shell prints a warning if the two drift apart.
 - **Formatting:** oxfmt (`.oxfmtrc.json`): no semicolons, single quotes, 100-column lines, sorted imports
   and a sorted `package.json`. It formats CSS too.
 - **Git hooks:** lefthook (`lefthook.yml`). Pre-commit formats staged files and lints them (oxlint for JS/TS, Stylelint for CSS); pre-push runs the typecheck.
-- **CI:** `.github/workflows/ci.yml` runs `check`, then the e2e suite in parallel for each browser and
-  uploads HTML reports.
+- **CI:** `.github/workflows/ci.yml` runs `check`. The e2e suite is not run in CI; run
+  `npm run test:e2e` locally.
 - **Editor:** VS Code recommendations are in `.vscode/extensions.json`. The oxc extension handles
   format-on-save and lint fixes.
 
