@@ -53,6 +53,7 @@
     --color-bg: var(--paper);
     --color-surface: var(--paper-deep);
     --color-surface-inverse: var(--ink);
+    --color-void: var(--void);
     --color-text: var(--ink);
     --color-text-muted: var(--stone-600);
     --color-text-subtle: rgb(35 35 35 / 35%);
@@ -96,6 +97,7 @@
     --ink: #232323;
     --ink-raised: #2c2c2c;
     --ink-deep: #1a1a1a;
+    --void: #070709; /* deep space behind the hero's head scene */
     --stone-600: #5b5a56;
     --stone-300: #c8c5c0;
     --stone-200: #dedede;
@@ -172,11 +174,8 @@
     --duration-base: 300ms;
     --duration-slow: 600ms;
 
-    /* Hero dive: the pinned hero's height, its scroll runway, and how long the
-       next section holds pinned underneath it (both release on the same pixel). */
+    /* Hero: minimum height of the opening copy screen. */
     --hero-height: max(100svh, 36rem);
-    --dive-distance: 200svh;
-    --dive-hold: calc(var(--dive-distance) * 0.6);
 
     /* Layers */
     --z-base: 0;

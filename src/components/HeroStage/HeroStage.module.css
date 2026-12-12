@@ -1,128 +1,55 @@
-/* The dive track: the pinned stage plus its scroll runway. */
-.track {
-  position: relative;
-}
-
 /*
- * Hand-off (wide screens only): pull the next section up under the stage so
- * its top reaches the viewport while the stage is still pinned, then holds
- * (its own CSS) until both release on the same pixel. Track = stage + D, margin
- * = -(stage + hold), so the section starts D - hold into the track and its hold
- * ends at D, where the stage's pin ends too.
+ * Split hero: left column scrolls (copy, then the rest of the flow), right
+ * column holds the head scene pinned to the viewport for the section's length.
  */
-@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
-  .track:has(+ [data-dive-arrival]) {
-    margin-bottom: calc(-1 * var(--hero-height) - var(--dive-hold));
-  }
-}
-
-/* The pinned viewport: copy cell on the left, spiral cell on the right. */
-.sticky {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.stage {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  height: var(--hero-height);
-  overflow: hidden;
-  isolation: isolate;
-
-  /* Opaque, so the section waiting underneath stays hidden until the hole opens. */
+  grid-template:
+    'copy aside' auto
+    'flow aside' 1fr
+    / 1fr 1fr;
   background: var(--color-bg);
 }
 
-/* Hole open: see through the stage, and let pointers reach the section. */
-.sticky[data-lit] {
-  background: transparent;
-  pointer-events: none;
+.copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--hero-height);
 }
 
-.copy {
-  position: relative;
+.flow {
+  grid-area: flow;
   display: flex;
   flex-direction: column;
 }
 
-.sticky[data-lit] .copy {
-  visibility: hidden;
+/* Spans every row so the pin below has the whole section to stick within. */
+.aside {
+  grid-area: aside;
 }
 
-.cell {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-/* Spans the whole stage; clip-path shows only the spiral cell until the dive opens it. */
-.panel {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-/* Scroll distance for the dive while the stage stays pinned. */
-.runway {
-  height: var(--dive-distance);
-}
-
-.cue {
-  display: none; /* Only shown for reduced motion, where the hero is static. */
-  position: absolute;
-  bottom: var(--space-12);
-  left: var(--gutter);
-  align-items: center;
-  gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  letter-spacing: var(--tracking-mono);
-  text-transform: uppercase;
-}
-
-/* Concentric dotted target, echoing the vortex. */
-.cueIcon {
-  width: 1.25rem;
-  height: 1.25rem;
-  border: var(--border-width) dotted currentcolor;
-  border-radius: var(--radius-pill);
-  background: radial-gradient(circle, currentcolor 0 1.5px, transparent 2px);
-  animation: pulse 2.4s var(--ease-in-out) infinite;
-}
-
-@keyframes pulse {
-  50% {
-    transform: scale(0.8);
-    opacity: 0.6;
-  }
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
 }
 
 @media (width < 56rem) {
-  .sticky {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(18rem, 1fr);
-    height: auto;
-    min-height: 100svh;
+  .stage {
+    grid-template:
+      'copy' auto
+      'aside' auto
+      'flow' auto
+      / 1fr;
   }
 
-  .cell {
-    grid-column: 1;
-    grid-row: 2;
+  .copy {
+    min-height: auto;
   }
 
-  .cue {
-    display: none;
-  }
-}
-
-/* Reduced motion: a plain hero. No pin, no dive. */
-@media (prefers-reduced-motion: reduce) {
-  .sticky {
+  .pin {
     position: relative;
-  }
-
-  .runway {
-    display: none;
-  }
-
-  .cue {
-    display: flex;
+    height: max(18rem, 60svh);
   }
 }

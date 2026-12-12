@@ -72,8 +72,26 @@ export const hero: Hero = {
     'I write Rust and TypeScript. Ex-designer and founder-engineer. I build AI-native software, and the tooling that makes AI agents dependable. Rust is my love language.',
   primaryCta: { label: 'See the work', href: paths.work },
   secondaryCta: { label: 'Get in touch', href: paths.contact },
-  scrollCue: 'Scroll down',
-  spiral: 'The Slime Company.',
+  scene: {
+    callouts: [
+      'Rust',
+      'TypeScript',
+      'Local-first',
+      'Agent tools',
+      'MCP servers',
+      'Open source',
+      'Ex-designer',
+      'London',
+    ],
+    notes: [
+      'Your data stays on your machine.',
+      'Most agent failures are boring tooling failures.',
+      'Rust is my love language.',
+      'No bank login, no telemetry.',
+      'The boring parts that make agents usable.',
+      'Local-first software.',
+    ],
+  },
 }
 
 export const now: NowSection = {
