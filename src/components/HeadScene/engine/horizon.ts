@@ -299,6 +299,16 @@ export interface Horizon {
   /** Renders the backdrop into its own target. */
   render(renderer: WebGLRenderer, camera: OrthographicCamera, state: HorizonState): void
   /**
+   * Draws the backdrop straight into the current render target, as seen from
+   * somewhere other than the camera, and with no opening. `render` has to
+   * follow before the next `blit`: this leaves its view behind.
+   */
+  renderFrom(
+    renderer: WebGLRenderer,
+    camera: OrthographicCamera,
+    view: Pick<HorizonState, 'invViewProj' | 'camPos' | 'time' | 'gain'>,
+  ): void
+  /**
    * Draws the backdrop into the current render target, as a flat plane at
    * `depth` (NDC z, -1 near to 1 far). Draw it before anything else: it
    * overwrites whatever depth is there.
@@ -419,6 +429,14 @@ export function createHorizon(colours: { hot: Color; warm: Color; cool: Color })
         state.revealRadius * pixelRatio,
       )
       renderer.setRenderTarget(target)
+      renderer.render(mesh, camera)
+    },
+    renderFrom(renderer, camera, view) {
+      invViewProj.copy(view.invViewProj)
+      camPos.copy(view.camPos)
+      time.value = view.time
+      gain.value = view.gain
+      reveal.set(0, 0, 0)
       renderer.render(mesh, camera)
     },
     blit(renderer, camera, depth) {

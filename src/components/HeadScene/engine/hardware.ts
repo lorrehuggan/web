@@ -2,12 +2,10 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  PointLight,
   Scene,
   TorusGeometry,
 } from 'three'
@@ -16,13 +14,14 @@ import { HEAD_PIVOT } from './tiles'
 
 /**
  * The parts of the head that are not tiles: a machined hub over each ear with
- * a lit ring, and a glowing core that shows through the seams and spills out
- * when the tiles are pulled apart.
+ * a lit ring. The bubble inside the head hangs off `head` too.
  */
 
 export interface Hardware {
   /** Add to the scene. Rotate it with the head: it pivots about the skull base. */
   readonly group: Group
+  /** Head space, inside `group`: what is added here sits where the tiles put it and turns with them. */
+  readonly head: Group
   /**
    * `open` 0–1: how far a press has pulled the tiles apart. `dive` 0–1: the
    * camera is on its way through, so the hardware clears out. `presence` 0–1: entrance.
@@ -84,18 +83,9 @@ export function createHardware(accent: Color): Hardware {
     dials.push(face)
   }
 
-  const coreGeometry = new IcosahedronGeometry(0.34, 6)
-  const coreMaterial = new MeshBasicMaterial({ color: accent })
-  const core = new Mesh(coreGeometry, coreMaterial)
-  core.position.set(0, 0.1, -0.05)
-  const coreLight = new PointLight(accent, 0, 4, 2)
-  coreLight.position.copy(core.position)
-  head.add(core, coreLight)
-
-  const coreColour = new Color()
-
   return {
     group,
+    head,
     update(time, yaw, open, dive, presence) {
       const shown = Math.max(0, presence * 4 - 3)
       const scale =
@@ -108,22 +98,10 @@ export function createHardware(accent: Color): Hardware {
       dials.forEach((face, i) => {
         face.rotation.y = (i === 0 ? -1 : 1) * (yaw * 2.4 + time * 0.12)
       })
-      // The core arrives first, as a spark the tiles then close around.
-      const pulse = 0.85 + 0.15 * Math.sin(time * 1.7)
-      const spark = 1 - Math.min(1, Math.max(0, (presence - 0.25) / 0.6))
-      const energy = (0.35 + spark * spark * 2.2 + open * 2) * pulse
-      coreMaterial.color.copy(coreColour.copy(accent).multiplyScalar(energy * 1.8))
-      core.scale.setScalar(
-        Math.max(
-          0.0001,
-          Math.min(1, presence * 9) * (1 + open * 0.35) * Math.max(0, 1 - dive * 2.2),
-        ),
-      )
-      coreLight.intensity = presence * (0.3 + open * 9) * Math.max(0, 1 - dive * 2.2)
     },
     dispose() {
-      for (const geometry of [housing, dial, knob, ring, tick, coreGeometry]) geometry.dispose()
-      for (const material of [metal, dark, lit, coreMaterial]) material.dispose()
+      for (const geometry of [housing, dial, knob, ring, tick]) geometry.dispose()
+      for (const material of [metal, dark, lit]) material.dispose()
     },
   }
 }

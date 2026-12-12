@@ -17,6 +17,7 @@ import {
 } from 'three'
 
 import { drawAtlas, type Palette } from './atlas'
+import { createBubble, type Surroundings } from './bubble'
 import { type CalloutUniforms, createCallouts } from './callouts'
 import { createHardware, createStudio } from './hardware'
 import { createHorizon } from './horizon'
@@ -32,7 +33,8 @@ import { createTiles, createTileUniforms } from './tiles'
  * - The head and neck turn towards the pointer on springs; with no pointer
  *   (touch, idle) it looks around slowly on its own.
  * - Tiles facing the camera lift under the pointer. A click sends a ripple
- *   across them; press and hold pulls the head apart around its glowing core.
+ *   across them; press and hold pulls the head apart around the bubble inside
+ *   it, a liquid mirror that reflects the hole and the tiles drifting past.
  * - `getDive` (scroll progress 0–1) flies the camera through the head and into
  *   the hole; `getReveal` (0–1) opens a transparent hole in the shadow, so
  *   whatever is laid out behind the canvas shows through the event horizon.
@@ -184,6 +186,8 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
   const hardware = createHardware(signal)
   hardware.group.rotation.order = 'YXZ'
   scene.add(hardware.group)
+  const bubble = createBubble(signal)
+  hardware.head.add(bubble.object)
 
   const calloutUniforms: CalloutUniforms = {
     uHeadRot: tileUniforms.uHeadRot,
@@ -230,10 +234,27 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
       .multiplyScalar(1.15),
   })
 
+  /** The disc's brightness, and the bubble's view of the hole. */
+  let gain = 0
+  const faceInvViewProj = new Matrix4()
+  const surroundings: Surroundings = {
+    scene,
+    drawHole(eye) {
+      faceInvViewProj.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).invert()
+      horizon.renderFrom(renderer, screenCamera, {
+        invViewProj: faceInvViewProj,
+        camPos: eye.position,
+        time,
+        gain,
+      })
+    },
+  }
+
   /** Frees everything on the GPU. */
   const release = () => {
     tiles.dispose()
     hardware.dispose()
+    bubble.dispose()
     callouts.dispose()
     horizon.dispose()
     post.dispose()
@@ -430,6 +451,7 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
       tileUniforms.uTunnel.value,
       assemble,
     )
+    bubble.update(time, clamp(hold.open, 0, 1), tileUniforms.uTunnel.value, assemble)
     calloutUniforms.uAlpha.value =
       0.8 *
       smoothstep(0.8, 1, assemble) *
@@ -445,11 +467,14 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
     parked = reveal >= 1
     if (parked) return
 
+    gain = 0.3 * smoothstep(0, 0.5, assemble) * lerp(1, 0.8, depth)
+    // Gone by the time the camera is through the head: nothing left to reflect in.
+    if (tileUniforms.uTunnel.value < 0.46) bubble.reflect(renderer, surroundings)
     horizon.render(renderer, screenCamera, {
       invViewProj,
       camPos: camera.position,
       time,
-      gain: 0.3 * smoothstep(0, 0.5, assemble) * lerp(1, 0.8, depth),
+      gain,
       revealX: holeX,
       revealY: holeY,
       revealRadius: reveal * reach * 1.05,
@@ -514,6 +539,8 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
   })
   renderer.compile(overlay, camera)
   post.render({ dt: 0, focus: DISTANCE, blur: 1, rays: 1, backdrop: 1, fade: 0 })
+  // After a first draw of the scene: the reflection borrows its shadows.
+  bubble.reflect(renderer, surroundings)
 
   try {
     tiles.place(await options.layout)
