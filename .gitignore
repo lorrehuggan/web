@@ -33,3 +33,7 @@ result
 .agents/skills/
 .claude/skills/
 skills-lock.json
+
+# Local design reference captures (screenshots, notes)
+/docs/reference/
+.pi-handoff/

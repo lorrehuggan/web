@@ -2,6 +2,8 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
+import { SmoothScroll } from '#/components/SmoothScroll/SmoothScroll'
+
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -20,6 +22,20 @@ export const Route = createRootRoute({
     ],
     links: [
       {
+        rel: 'preload',
+        href: '/fonts/satoshi/Satoshi-Variable.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous',
+      },
+      {
+        rel: 'preload',
+        href: '/fonts/jetbrains-mono/JetBrainsMono-Variable.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous',
+      },
+      {
         rel: 'stylesheet',
         href: appCss,
       },
@@ -35,7 +51,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <SmoothScroll>{children}</SmoothScroll>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

@@ -6,7 +6,9 @@ test.describe('home page', () => {
 
     expect(response?.status()).toBe(200)
     await expect(page).toHaveTitle('Lorre Huggan')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lorre Huggan')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'I build local-first software.',
+    )
     expect(consoleErrors).toEqual([])
   })
 

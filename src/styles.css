@@ -4,41 +4,186 @@
  */
 @layer reset, tokens, base;
 
+/* Lenis smooth-scroll helpers (html.lenis, data-lenis-prevent, …) */
+@import url('lenis/dist/lenis.css') layer(reset);
+
+/* Satoshi (Indian Type Foundry, ITF Free Font License: public/fonts/satoshi/LICENSE.txt) */
+@font-face {
+  font-family: Satoshi;
+  src: url('/fonts/satoshi/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Satoshi;
+  src: url('/fonts/satoshi/Satoshi-VariableItalic.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* JetBrains Mono (SIL Open Font License 1.1: public/fonts/jetbrains-mono/LICENSE.txt) */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono/JetBrainsMono-Variable.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono/JetBrainsMono-VariableItalic.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: italic;
+  font-display: swap;
+}
+
 @layer tokens {
+  /*
+   * Semantic tokens. The page alternates paper and ink sections; put
+   * `data-surface="ink"` (or "paper") on a section to flip every token inside it.
+   */
+  :root,
+  [data-surface='paper'] {
+    color-scheme: light;
+
+    --color-bg: var(--paper);
+    --color-surface: var(--paper-deep);
+    --color-surface-inverse: var(--ink);
+    --color-text: var(--ink);
+    --color-text-muted: var(--stone-600);
+    --color-text-subtle: rgb(35 35 35 / 35%);
+    --color-text-inverse: var(--white);
+    --color-border: var(--stone-300);
+    --color-hairline: var(--stone-200);
+    --color-accent: var(--signal);
+    --color-focus: var(--ink);
+
+    /* Buttons */
+    --button-primary-bg: var(--ink);
+    --button-primary-text: var(--white);
+    --button-secondary-bg: var(--stone-200);
+    --button-secondary-text: var(--ink);
+  }
+
+  [data-surface='ink'] {
+    color-scheme: dark;
+
+    --color-bg: var(--ink);
+    --color-surface: var(--ink-raised);
+    --color-surface-inverse: var(--paper);
+    --color-text: var(--white);
+    --color-text-muted: rgb(255 255 255 / 60%);
+    --color-text-subtle: rgb(255 255 255 / 40%);
+    --color-text-inverse: var(--ink);
+    --color-border: rgb(255 255 255 / 20%);
+    --color-hairline: rgb(255 255 255 / 10%);
+    --color-focus: var(--white);
+    --button-primary-bg: var(--white);
+    --button-primary-text: var(--ink);
+    --button-secondary-bg: rgb(255 255 255 / 10%);
+    --button-secondary-text: var(--white);
+  }
+
   :root {
-    color-scheme: light dark;
+    /* Palette: raw values. Use them only in the semantic tokens, never in components.
+       (System taken from docs/reference/contentarchitecture.) */
+    --paper: #f1eee7;
+    --paper-deep: #e7e3da;
+    --ink: #232323;
+    --ink-raised: #2c2c2c;
+    --ink-deep: #1a1a1a;
+    --stone-600: #5b5a56;
+    --stone-300: #c8c5c0;
+    --stone-200: #dedede;
+    --white: #fff;
+    --signal: #a5a0f0;
+    --tan: #d6a878;
+    --sky: #9fb6d6;
 
-    /* Colour */
-    --color-bg: light-dark(#fff, #0f1115);
-    --color-surface: light-dark(#f5f6f8, #181b21);
-    --color-text: light-dark(#14161a, #e8eaee);
-    --color-text-muted: light-dark(#5b616e, #a0a6b2);
-    --color-border: light-dark(#dfe2e7, #2a2f38);
-    --color-accent: light-dark(#2f5bea, #7c9bff);
+    /* Typography: Satoshi carries the voice, uppercase mono the structure */
+    --font-sans: Satoshi, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-mono:
+      'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    --weight-light: 300;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-bold: 700;
+    --weight-black: 900;
 
-    /* Typography */
-    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-    --text-sm: 0.875rem;
-    --text-base: 1rem;
-    --text-lg: 1.125rem;
-    --text-xl: 1.5rem;
-    --text-2xl: clamp(1.75rem, 1.2rem + 2.5vw, 2.5rem);
-    --leading-tight: 1.2;
-    --leading-normal: 1.6;
+    /* Fluid type scale (390px → 1440px viewport) */
+    --text-xs: 0.75rem; /* 12px: announcement bar, fine print */
+    --text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem); /* 13-14px: nav, mono rows */
+    --text-base: 1rem; /* 16px */
+    --text-md: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem); /* 15-16px: mono labels, buttons */
+    --text-lg: clamp(1rem, 0.95rem + 0.2vw, 1.0625rem); /* 16-17px: body lead */
+    --text-xl: clamp(1.5rem, 1.25rem + 1vw, 2rem); /* 24-32px: card titles, quotes */
+    --text-2xl: clamp(1.75rem, 1.3rem + 1.9vw, 2.875rem); /* 28-46px: H1 / H2 */
+    --text-hero: clamp(2.5rem, 2.3rem + 0.5vw, 2.75rem); /* 40-44px: hero H1 */
+    --text-display: clamp(4.5rem, 2.5rem + 8.5vw, 10rem); /* 72-160px: counters, prices */
+    --text-counter: clamp(10.5rem, 8.36rem + 9.14vw, 17.5rem); /* 168-280px: odometer */
+    --text-receipt: clamp(0.875rem, 0.84rem + 0.16vw, 1rem); /* 14-16px: receipt rows */
+    --leading-none: 1;
+    --leading-tight: 1.1;
+    --leading-snug: 1.25;
+    --leading-normal: 1.45;
+    --leading-mono: 1.6;
+    --tracking-tight: -0.02em;
+    --tracking-display: -0.04em;
+    --tracking-mono: 0.02em;
+    --measure: 38ch;
 
-    /* Spacing */
+    /* Spacing: 4px base */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
     --space-4: 1rem;
+    --space-5: 1.25rem;
     --space-6: 1.5rem;
     --space-8: 2rem;
+    --space-10: 2.5rem;
     --space-12: 3rem;
+    --space-16: 4rem;
+    --space-24: 6rem;
+    --space-32: 8rem;
+    --gutter: clamp(1rem, 0.5rem + 3vw, 5rem); /* page side padding, 16-80px */
+    --section-y: clamp(5rem, 3rem + 8vw, 10rem); /* vertical rhythm between sections */
+    --content-max: 90rem;
 
-    /* Shape */
+    /* Shape: square by default; rounding only on panels, pills and inputs */
+    --radius-none: 0;
     --radius-sm: 4px;
     --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-pill: 999px;
+    --border-width: 1px;
+    --border-dotted: var(--border-width) dashed var(--color-border);
+
+    /* Elevation: flat; only floating UI (nav, toasts) gets a shadow */
+    --shadow-float: 0 8px 32px rgb(0 0 0 / 18%);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --duration-fast: 150ms;
+    --duration-base: 300ms;
+    --duration-slow: 600ms;
+
+    /* Hero dive: the pinned hero's height, its scroll runway, and how long the
+       next section holds pinned underneath it (both release on the same pixel). */
+    --hero-height: max(100svh, 36rem);
+    --dive-distance: 200svh;
+    --dive-hold: calc(var(--dive-distance) * 0.6);
+
+    /* Layers */
+    --z-base: 0;
+    --z-sticky: 10;
+    --z-nav: 50;
+    --z-toast: 60;
+    --z-overlay: 100;
   }
 }
 
@@ -129,7 +274,8 @@
   }
 
   a {
-    color: var(--color-accent);
+    color: inherit;
+    text-underline-offset: 0.2em;
   }
 
   code {
@@ -138,7 +284,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
