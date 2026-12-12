@@ -1,4 +1,4 @@
-import { ATLAS_CELLS, ATLAS_SIZE, type AtlasCell, type TileKind } from './atlas'
+import { ATLAS_CELLS, ATLAS_SIZE, type AtlasCell, type TileKind } from './atlasCells'
 import { castToSurface, headNormal } from './headField'
 import {
   add,
@@ -106,13 +106,17 @@ function plateUv(
 
 /** Uniform grid of tile indices, for "is this spot already covered" queries. */
 class Grid {
-  private readonly cells = new Map<string, number[]>()
+  private readonly cells = new Map<number, number[]>()
   private readonly size: number
   constructor(size: number) {
     this.size = size
   }
+  /** Cell coordinates packed into one number (each axis offset to stay positive). */
   private key(x: number, y: number, z: number) {
-    return `${Math.floor(x / this.size)},${Math.floor(y / this.size)},${Math.floor(z / this.size)}`
+    const cx = Math.floor(x / this.size) + 512
+    const cy = Math.floor(y / this.size) + 512
+    const cz = Math.floor(z / this.size) + 512
+    return (cx * 1024 + cy) * 1024 + cz
   }
   insert(p: Vec3, index: number) {
     const key = this.key(p[0], p[1], p[2])
@@ -120,17 +124,19 @@ class Grid {
     if (bucket) bucket.push(index)
     else this.cells.set(key, [index])
   }
-  *near(p: Vec3): Generator<number> {
+  /** True if `test` holds for any index in the cells around `p`. */
+  someNear(p: Vec3, test: (index: number) => boolean): boolean {
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dz = -1; dz <= 1; dz++) {
           const bucket = this.cells.get(
             this.key(p[0] + dx * this.size, p[1] + dy * this.size, p[2] + dz * this.size),
           )
-          if (bucket) yield* bucket
+          if (bucket?.some(test)) return true
         }
       }
     }
+    return false
   }
 }
 
@@ -269,10 +275,10 @@ export function buildHeadLayout(): HeadLayout {
   }
 
   /** True if `p` lies under an existing shell plate. */
-  const covered = (p: Vec3) => {
-    for (const index of shellGrid.near(p)) {
+  const covered = (p: Vec3) =>
+    shellGrid.someNear(p, (index) => {
       const tile = tiles[index]
-      if (!tile) continue
+      if (!tile) return false
       const d = sub(p, tile.center)
       const [qx, qy, qz, qw] = tile.quat
       // Rotate `d` into the tile's frame (inverse quaternion).
@@ -282,16 +288,12 @@ export function buildHeadLayout(): HeadLayout {
       const lx = d[0] + qw * tx + (-qy * tz + qz * ty)
       const ly = d[1] + qw * ty + (-qz * tx + qx * tz)
       const lz = d[2] + qw * tz + (-qx * ty + qy * tx)
-      if (
+      return (
         Math.abs(lx) < tile.width / 2 + 0.012 &&
         Math.abs(ly) < tile.height / 2 + 0.012 &&
         Math.abs(lz) < 0.09
-      ) {
-        return true
-      }
-    }
-    return false
-  }
+      )
+    })
 
   // Fill: rows leave gaps on near-horizontal surfaces (under the jaw, the shoulders).
   for (let i = 0; i < 9000; i++) {

@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react'
 
 import type { Palette } from './engine/atlas'
 import type { HeadSceneHandle, SceneFrame } from './engine/createHeadScene'
+import { loadHeadLayout } from './engine/loadLayout'
 
 import styles from './HeadScene.module.css'
 
@@ -132,11 +133,16 @@ export function HeadScene({
       }
       delete root.dataset.still
       try {
+        // The head is laid out in a worker while the scene's code downloads.
+        const layout = loadHeadLayout()
+        // Handled where it is awaited; this keeps an early failure from being reported as unhandled.
+        layout.catch(() => {})
         const { createHeadScene } = await import('./engine/createHeadScene')
         if (current !== run) return
         const handle = await createHeadScene({
           root,
           canvas,
+          layout,
           callouts,
           notes,
           ...readTokens(root),

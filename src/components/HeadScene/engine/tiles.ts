@@ -211,25 +211,22 @@ varying vec3 vTileY;
 `
 
 export interface Tiles {
+  /** Draws nothing until `place` is called; its shaders can be compiled before then. */
   readonly mesh: Mesh
   readonly uniforms: TileUniforms
+  /** Puts the tiles where the layout says. */
+  place(layout: HeadLayout): void
   dispose(): void
 }
 
-export function createTiles(layout: HeadLayout, atlas: Texture, uniforms: TileUniforms): Tiles {
+export function createTiles(atlas: Texture, uniforms: TileUniforms): Tiles {
   const box = new BoxGeometry(1, 1, 1)
   const geometry = new InstancedBufferGeometry()
   geometry.index = box.index
   geometry.setAttribute('position', box.getAttribute('position'))
   geometry.setAttribute('normal', box.getAttribute('normal'))
   geometry.setAttribute('uv', box.getAttribute('uv'))
-  geometry.setAttribute('aCenter', new InstancedBufferAttribute(layout.center, 3))
-  geometry.setAttribute('aQuat', new InstancedBufferAttribute(layout.quat, 4))
-  geometry.setAttribute('aSize', new InstancedBufferAttribute(layout.size, 3))
-  geometry.setAttribute('aUv', new InstancedBufferAttribute(layout.uv, 4))
-  geometry.setAttribute('aParams', new InstancedBufferAttribute(layout.params, 4))
-  geometry.setAttribute('aTint', new InstancedBufferAttribute(layout.tint, 3))
-  geometry.instanceCount = layout.count
+  geometry.instanceCount = 0
 
   const material = new MeshStandardMaterial({ map: atlas })
   material.onBeforeCompile = (shader) => {
@@ -331,6 +328,15 @@ export function createTiles(layout: HeadLayout, atlas: Texture, uniforms: TileUn
   return {
     mesh,
     uniforms,
+    place(layout) {
+      geometry.setAttribute('aCenter', new InstancedBufferAttribute(layout.center, 3))
+      geometry.setAttribute('aQuat', new InstancedBufferAttribute(layout.quat, 4))
+      geometry.setAttribute('aSize', new InstancedBufferAttribute(layout.size, 3))
+      geometry.setAttribute('aUv', new InstancedBufferAttribute(layout.uv, 4))
+      geometry.setAttribute('aParams', new InstancedBufferAttribute(layout.params, 4))
+      geometry.setAttribute('aTint', new InstancedBufferAttribute(layout.tint, 3))
+      geometry.instanceCount = layout.count
+    },
     dispose() {
       geometry.dispose()
       box.dispose()

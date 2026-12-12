@@ -20,7 +20,7 @@ import { drawAtlas, type Palette } from './atlas'
 import { type CalloutUniforms, createCallouts } from './callouts'
 import { createHardware, createStudio } from './hardware'
 import { createHorizon } from './horizon'
-import { buildHeadLayout, type HeadLayout } from './layout'
+import type { HeadLayout } from './layout'
 import { clamp, ease, lerp, smoothstep } from './math'
 import { createPost } from './post'
 import { createTiles, createTileUniforms } from './tiles'
@@ -54,6 +54,11 @@ export interface SceneFrame {
 export interface HeadSceneOptions {
   readonly root: HTMLElement
   readonly canvas: HTMLCanvasElement
+  /**
+   * Where every tile sits, from `loadHeadLayout`. Started by the caller so it
+   * runs while this module loads; awaited only once the rest is set up.
+   */
+  readonly layout: Promise<HeadLayout>
   /** Labels for the drafting callouts around the head. */
   readonly callouts: readonly string[]
   /** Statements set large on the head's paper cards. */
@@ -101,28 +106,8 @@ const RAYS = 1
 /** The blur's sampling gets coarse past this many device pixels. */
 const MAX_BLUR = 22
 
-/** Lays the head out in a worker, falling back to the main thread if workers are unavailable. */
-function loadLayout(): Promise<HeadLayout> {
-  return new Promise((resolve) => {
-    try {
-      const worker = new Worker(new URL('./layout.worker.ts', import.meta.url), { type: 'module' })
-      worker.addEventListener('message', (event: MessageEvent<HeadLayout>) => {
-        worker.terminate()
-        resolve(event.data)
-      })
-      worker.addEventListener('error', () => {
-        worker.terminate()
-        resolve(buildHeadLayout())
-      })
-    } catch {
-      resolve(buildHeadLayout())
-    }
-  })
-}
-
 export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSceneHandle> {
   const { root, canvas, palette } = options
-  const layout = await loadLayout()
 
   const renderer = new WebGLRenderer({
     canvas,
@@ -176,15 +161,24 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
   const ambient = new HemisphereLight(0xbfc4ff, 0x2a211a, 0.22)
   scene.add(key, key.target, rimWarm, rimCool, ambient)
 
-  const atlasTexture = new CanvasTexture(
-    drawAtlas({ notes: options.notes, palette, mono: options.mono, sans: options.sans }),
-  )
+  // The atlas is drawn with the page's fonts. They have usually loaded by now;
+  // if not, it is drawn with what there is and redrawn once they arrive.
+  const fonts = [`500 12px ${options.mono}`, `700 24px ${options.sans}`]
+  let fontsReady = false
+  try {
+    fontsReady = fonts.every((font) => document.fonts.check(font))
+  } catch {
+    // An unparsable font list: draw now, and let the redraw below sort it out.
+  }
+  const atlasContent = { notes: options.notes, palette, mono: options.mono, sans: options.sans }
+  const atlasTexture = new CanvasTexture(drawAtlas(atlasContent))
   atlasTexture.colorSpace = SRGBColorSpace
   atlasTexture.minFilter = LinearMipmapLinearFilter
   atlasTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
   const tileUniforms = createTileUniforms()
-  const tiles = createTiles(layout, atlasTexture, tileUniforms)
+  // Empty until the layout arrives, but in the scene so its shaders compile meanwhile.
+  const tiles = createTiles(atlasTexture, tileUniforms)
   scene.add(tiles.mesh)
 
   const hardware = createHardware(signal)
@@ -236,27 +230,31 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
       .multiplyScalar(1.15),
   })
 
-  // The atlas is drawn with the page's fonts; redraw it once they have loaded.
+  /** Frees everything on the GPU. */
+  const release = () => {
+    tiles.dispose()
+    hardware.dispose()
+    callouts.dispose()
+    horizon.dispose()
+    post.dispose()
+    atlasTexture.dispose()
+    environment.dispose()
+    key.shadow.dispose()
+    renderer.dispose()
+  }
+
   let disposed = false
   const redrawAtlas = async () => {
     try {
-      await Promise.all([
-        document.fonts.load(`500 12px ${options.mono}`),
-        document.fonts.load(`700 24px ${options.sans}`),
-      ])
+      await Promise.all(fonts.map((font) => document.fonts.load(font)))
     } catch {
       return
     }
     if (disposed) return
-    atlasTexture.image = drawAtlas({
-      notes: options.notes,
-      palette,
-      mono: options.mono,
-      sans: options.sans,
-    })
+    atlasTexture.image = drawAtlas(atlasContent)
     atlasTexture.needsUpdate = true
   }
-  void redrawAtlas()
+  if (!fontsReady) void redrawAtlas()
 
   // --- State ------------------------------------------------------------------
   let width = 1
@@ -498,6 +496,32 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
     raf = 0
   }
 
+  // --- Warm-up --------------------------------------------------------------------
+  // Everything so far runs while the layout is worked out in its worker. Spend
+  // the rest of that wait compiling every shader, by drawing one frame with all
+  // the passes on (the canvas is still hidden, and the frame fully faded out).
+  // Otherwise they compile on the first frame, and the god rays and callouts,
+  // which only come on partway through the entrance, would stall it there.
+  resize()
+  horizon.render(renderer, screenCamera, {
+    invViewProj,
+    camPos: camera.position,
+    time: 0,
+    gain: 0,
+    revealX: 0,
+    revealY: 0,
+    revealRadius: 0,
+  })
+  renderer.compile(overlay, camera)
+  post.render({ dt: 0, focus: DISTANCE, blur: 1, rays: 1, backdrop: 1, fade: 0 })
+
+  try {
+    tiles.place(await options.layout)
+  } catch (error) {
+    release()
+    throw error
+  }
+
   // --- Input --------------------------------------------------------------------
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return
@@ -582,15 +606,7 @@ export async function createHeadScene(options: HeadSceneOptions): Promise<HeadSc
       root.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', options.onContextRestored)
-      tiles.dispose()
-      hardware.dispose()
-      callouts.dispose()
-      horizon.dispose()
-      post.dispose()
-      atlasTexture.dispose()
-      environment.dispose()
-      key.shadow.dispose()
-      renderer.dispose()
+      release()
     },
   }
 }
