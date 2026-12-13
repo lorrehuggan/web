@@ -50,7 +50,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      {/* Extensions (e.g. ColorZilla) inject attributes on <body> before hydration. */}
+      <body suppressHydrationWarning>
         <SmoothScroll>{children}</SmoothScroll>
         <TanStackDevtools
           config={{

@@ -66,10 +66,10 @@ export const nav: readonly Link[] = [
 ]
 
 export const hero: Hero = {
-  eyebrow: 'Founder of The Slime Company. London.',
-  headline: 'I build local-first software.',
+  eyebrow: 'Lorre Huggan Founder @ SLIME',
+  headline: 'Software Engineer Riding The Frontier',
   subcopy:
-    'I write Rust and TypeScript. Ex-designer and founder-engineer. I build AI-native software, and the tooling that makes AI agents dependable. Rust is my love language.',
+    'Founder-engineer. Ex-designer who loves Rust & TypeScript. I build AI native software for an AI first company',
   primaryCta: { label: 'See the work', href: paths.work },
   secondaryCta: { label: 'Get in touch', href: paths.contact },
   scene: {
@@ -78,7 +78,7 @@ export const hero: Hero = {
       'TypeScript',
       'Local-first',
       'Agent tools',
-      'MCP servers',
+      'Cloud',
       'Open source',
       'Ex-designer',
       'London',
