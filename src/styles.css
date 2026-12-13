@@ -106,6 +106,37 @@
     --tan: #d6a878;
     --sky: #9fb6d6;
 
+    /* Iridescent palette (from the Superlogical badge; see --gradient-iridescent) */
+    --iris-violet: #9e7aff;
+    --iris-pink: #f379c2;
+    --iris-peach: #ff986a;
+    --iris-gold: #ffca65;
+    --iris-coral: #ff9063;
+    --iris-cyan: #7dcdfc;
+    --iris-lilac: #997fa6; /* card edge under the gradient */
+    --iris-ink: #181821; /* artwork and text printed on the gradient */
+
+    /*
+     * Iridescent gradient: sheen, orange glow (top right), blue glow
+     * (bottom left), then the violet → pink → peach base. Size it to the
+     * element it fills; the glows are placed by percentage.
+     */
+    --gradient-iridescent:
+      linear-gradient(
+        116deg,
+        rgb(255 255 255 / 0%) 25%,
+        rgb(255 255 255 / 27%) 44%,
+        rgb(255 255 255 / 0%) 63%
+      ),
+      radial-gradient(
+        105% 80% at 105% 10%,
+        var(--iris-gold) 0%,
+        var(--iris-coral) 35%,
+        transparent 80%
+      ),
+      radial-gradient(110% 78% at -10% 99%, var(--iris-cyan), transparent 85%),
+      linear-gradient(20deg, var(--iris-violet) 8%, var(--iris-pink) 58%, var(--iris-peach));
+
     /* Typography: Satoshi carries the voice, uppercase mono the structure */
     --font-sans: Satoshi, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     --font-mono:
