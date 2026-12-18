@@ -72,31 +72,11 @@ export const hero: Hero = {
     'Founder-engineer. Ex-designer who loves Rust & TypeScript. I build AI native software for an AI first company',
   primaryCta: { label: 'See the work', href: paths.work },
   secondaryCta: { label: 'Get in touch', href: paths.contact },
-  scene: {
-    callouts: [
-      'Rust',
-      'TypeScript',
-      'Local-first',
-      'Agent tools',
-      'Cloud',
-      'Open source',
-      'Ex-designer',
-      'London',
-    ],
-    notes: [
-      'Your data stays on your machine.',
-      'Most agent failures are boring tooling failures.',
-      'Rust is my love language.',
-      'No bank login, no telemetry.',
-      'The boring parts that make agents usable.',
-      'Local-first software.',
-    ],
-  },
 }
 
 export const now: NowSection = {
-  headline: "I'm building Orre in public.",
-  body: 'An open source, local-first personal finance app, with an MCP server built in. v0.1 coming soon.',
+  headline: "I'm building Stacktite",
+  body: 'An open source, local-first personal finance app, with an MCP server built in. v0.1.0 coming soon.',
   cta: { label: 'Follow along on X', href: xProfile, external: true },
 }
 

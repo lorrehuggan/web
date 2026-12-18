@@ -1,6 +1,6 @@
 /*
  * Split hero: left column scrolls (copy, then the rest of the flow), right
- * column holds the head scene pinned to the viewport for the section's length.
+ * column holds a gradient panel pinned to the viewport for the section's length.
  */
 .stage {
   display: grid;
@@ -33,6 +33,68 @@
   position: sticky;
   top: 0;
   height: 100svh;
+}
+
+/*
+ * The gradient as a squircle card, inset from the column edges by the pin's
+ * padding. Browsers without corner-shape fall back to plain rounded corners.
+ */
+.panel {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+
+  /*
+   * Soft glows over a violet → pink → orange sweep: blue rising from the
+   * bottom left, a pale lavender haze low on the left, orange and gold at the
+   * top right, lilac pooling bottom right. Positions are percentages, so the
+   * blend keeps its layout at any panel shape. PanelShader paints the same
+   * blend in motion over this; keep the two in step.
+   */
+  background:
+    radial-gradient(38% 42% at 0% 100%, #7fb6ff 0%, rgb(127 182 255 / 0%) 100%),
+    radial-gradient(32% 55% at 32% 90%, #c7adf9 0%, rgb(199 173 249 / 0%) 100%),
+    radial-gradient(22% 60% at 47% 8%, rgb(214 116 230 / 85%) 0%, rgb(214 116 230 / 0%) 100%),
+    radial-gradient(30% 75% at 61% 0%, #fa7448 0%, rgb(250 116 72 / 0%) 100%),
+    radial-gradient(26% 55% at 100% 0%, #ffc13c 0%, rgb(255 193 60 / 0%) 100%),
+    radial-gradient(16% 42% at 86% 32%, #f2b98a 0%, rgb(242 185 138 / 0%) 100%),
+    radial-gradient(28% 60% at 76% 100%, #c381ea 0%, rgb(195 129 234 / 0%) 100%),
+    radial-gradient(14% 50% at 100% 80%, #f79a63 0%, rgb(247 154 99 / 0%) 100%),
+    radial-gradient(30% 60% at 57% 62%, #e468c0 0%, rgb(228 104 192 / 0%) 100%),
+    linear-gradient(
+      90deg,
+      #a487f7 0%,
+      #b689f2 22%,
+      #d277e3 40%,
+      #e56bbf 55%,
+      #f57c84 70%,
+      #f7a96f 85%,
+      #fbb04a 100%
+    );
+}
+
+/*
+ * Static film grain over the CSS gradient (the fallback when the shader is not
+ * running): tiled grey fractal noise, overlay-blended so it
+ * lifts the lights and sinks the darks without shifting the hues.
+ */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* PanelShader brings its own animated TV grain; retire the static one. */
+.panel:has(> [data-ready])::after {
+  opacity: 0;
+  transition: opacity 600ms ease-out;
 }
 
 @media (width < 56rem) {

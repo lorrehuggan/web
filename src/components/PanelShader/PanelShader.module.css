@@ -1,0 +1,16 @@
+/* Fills the parent and fades in over its CSS gradient once drawn. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  corner-shape: inherit;
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+}
+
+.canvas[data-ready] {
+  opacity: 1;
+}

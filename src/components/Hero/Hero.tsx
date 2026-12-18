@@ -11,8 +11,6 @@ export function Hero() {
   return (
     <HeroStage
       labelledBy="hero-title"
-      callouts={hero.scene.callouts}
-      notes={hero.scene.notes}
       copy={
         <div className={styles.copy}>
           <div className={styles.body}>
@@ -20,7 +18,7 @@ export function Hero() {
             <h1 id="hero-title" className={styles.title}>
               {keepHyphenatedWords(hero.headline)}
             </h1>
-            <p className={styles.lead}>{hero.subcopy}</p>
+            <p className={`${styles.lead} ${styles.intro}`}>{hero.subcopy}</p>
             <div className={styles.actions}>
               <a className={`${styles.button} ${styles.primary}`} href={hero.primaryCta.href}>
                 {hero.primaryCta.label}

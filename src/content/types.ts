@@ -38,13 +38,6 @@ export interface Hero {
   readonly subcopy: string
   readonly primaryCta: Cta
   readonly secondaryCta: Cta
-  /** Text drawn into the hero's 3D head. Decorative: hidden from assistive technology. */
-  readonly scene: {
-    /** Labels on the callout lines around the head, uppercased. At most eight are shown. */
-    readonly callouts: readonly string[]
-    /** Short statements set large on the head's paper cards. */
-    readonly notes: readonly string[]
-  }
 }
 
 export interface NowSection {

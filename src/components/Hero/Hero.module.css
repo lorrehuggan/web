@@ -39,6 +39,11 @@
   color: var(--color-text-muted);
 }
 
+/* The hero's intro paragraph, set larger than the section leads below it. */
+.intro {
+  font-size: var(--text-hero-lead);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
