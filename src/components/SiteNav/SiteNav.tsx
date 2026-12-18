@@ -13,7 +13,7 @@ export function SiteNav() {
       <nav className={styles.pill} data-surface="ink" aria-label="Main">
         <div className={styles.row}>
           <a className={styles.mark} href={paths.home}>
-            <LogoMark className={styles.logo} />
+            <LogoMark className={styles.logo} intro />
             <span className={styles.srOnly}>{person.name}, home</span>
           </a>
           <ul className={styles.links}>

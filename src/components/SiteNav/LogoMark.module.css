@@ -1,0 +1,21 @@
+/*
+ * The server render holds the final mark hidden until the entrance takes over.
+ * If it never does (no JavaScript, hydration failed) the mark reveals itself.
+ */
+.intro[data-intro='pending'] {
+  opacity: 0;
+  animation: logo-reveal 0s 1.6s forwards;
+}
+
+@keyframes logo-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro[data-intro='pending'] {
+    opacity: 1;
+    animation: none;
+  }
+}
