@@ -14,6 +14,15 @@
  *   The colour field is also refracted slightly by the surface, so hues bend
  *   around each fold.
  *
+ * It answers touch. A press drops a ripple into the cloth: a damped ring wave
+ * added to the height field, so the satin's own lighting and refraction draw
+ * it. Holding pinches the satin: the cloth around the pointer gathers towards
+ * it, lifts to a soft peak and creases radially, tightening the longer the
+ * hold lasts, and follows the pointer if it drags. Letting go snaps the cloth
+ * back on an underdamped spring and sends out a ripple sized to the pinch.
+ * Ripple fronts and the pinch's tension also pull the TV pass's RGB guns
+ * apart.
+ *
  * The satin renders at reduced resolution into a texture. A second, cheap
  * pass composites it at device resolution under an old-TV finish: animated
  * grain stepped at 24 fps, fine scanlines, a slow rolling hum bar, flicker, a
@@ -30,6 +39,43 @@ void main() {
 `
 
 const POINT_COUNT = 7
+/** Ripples that can run at once; a new one replaces the oldest. */
+const RIPPLE_COUNT = 8
+/** Seconds a ripple runs before its slot reads as empty. */
+const RIPPLE_LIFE = 4
+
+/**
+ * Ripple and pinch state, shared by both passes. Positions are panel
+ * fractions, y down, like uPoints.
+ */
+const INTERACTION = /* glsl */ `
+#define RIPPLE_COUNT ${RIPPLE_COUNT}
+#define RIPPLE_LIFE ${RIPPLE_LIFE.toFixed(1)}
+
+uniform vec4 uRipples[RIPPLE_COUNT]; // xy: centre; z: start, shader seconds; w: strength (0 = empty)
+uniform vec3 uPinch; // xy: centre; z: amount (0 at rest, ~1 fully pinched, < 0 on the rebound)
+
+// Panel fractions (y down) to the satin's square-scaled surface space.
+vec2 toSurface(vec2 uv, float aspect) {
+  return (uv - 0.5) * vec2(aspect, 1.0) * 1.9;
+}
+
+// A ripple at surface point p: x is the signed distance from its front, y its
+// envelope (0 once spent). The front races out and then slows, as if through
+// heavy cloth, and the wave packet widens and fades as it goes.
+vec2 rippleAt(vec2 p, vec4 r, float t, float aspect) {
+  float age = t - r.z;
+  if (r.w <= 0.0 || age < 0.0 || age > RIPPLE_LIFE) return vec2(0.0);
+  float d = length(p - toSurface(r.xy, aspect));
+  float x = d - 2.6 * (1.0 - exp(-age * 0.85));
+  float width = 0.1 + 0.16 * age;
+  float envelope = exp(-(x * x) / (width * width))
+    * exp(-age * 1.05)
+    * smoothstep(0.0, 0.05, age)
+    / (1.0 + 1.2 * d);
+  return vec2(x, envelope * r.w);
+}
+`
 
 const SATIN = /* glsl */ `
 precision highp float;
@@ -40,6 +86,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform vec3 uColors[POINT_COUNT]; // OKLab
 uniform vec2 uPoints[POINT_COUNT]; // resting positions, panel fractions, y down
+${INTERACTION}
 
 // --- 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT) ----------------
 
@@ -118,8 +165,17 @@ float hash(vec2 p) {
 
 // --- the satin ------------------------------------------------------------
 
-// Long folds running diagonally, bent and re-formed by slow noise.
-float height(vec2 p, float t) {
+// Long folds running diagonally, bent and re-formed by slow noise; then the
+// pinch and any ripples on top.
+float height(vec2 p, float t, float aspect) {
+  // The pinch gathers cloth towards its centre: the surface is sampled further
+  // out there, so the folds bunch up around the pointer. On the rebound (a
+  // negative amount) the same warp spreads them out instead.
+  float amount = uPinch.z;
+  vec2 dp = p - toSurface(uPinch.xy, aspect);
+  float pr2 = dot(dp, dp);
+  p += dp * amount * 0.9 * exp(-pr2 / 0.35);
+
   vec2 q = p + 0.28 * vec2(
     snoise(vec3(p * 0.55, t * 0.03)),
     snoise(vec3(p * 0.55 + 11.7, t * 0.03))
@@ -132,7 +188,28 @@ float height(vec2 p, float t) {
   float folds = sin(a + 0.35 * sin(a));
   float creases = sin(b + 0.5 * sin(b));
   float swell = snoise(vec3(q * 0.9 - 7.3, t * 0.04));
-  return folds * 0.72 + creases * 0.13 + swell * 0.22;
+  float h = folds * 0.72 + creases * 0.13 + swell * 0.22;
+
+  if (amount != 0.0) {
+    // Lifted to a soft peak under the pointer, a broad tent with a tighter tip.
+    float pr = sqrt(pr2 + 0.0004);
+    h += amount * (0.55 * exp(-pr / 0.4) + 0.22 * exp(-pr2 / 0.012));
+    // Gathered cloth creases radially into the point it hangs from: a few
+    // long, uneven folds, bent by the slow noise so no two match. Only while
+    // pulled; on the rebound the cloth just relaxes.
+    float angle = atan(dp.y, dp.x + 1e-5);
+    float spoke = angle * 6.0 + 2.4 * bend + 0.9 * sin(angle * 2.0 + 1.3) + pr * 3.0;
+    float radial = sin(spoke + 0.35 * sin(spoke));
+    float reach = exp(-pr / (0.45 + 0.25 * sin(angle * 3.0 + bend * 2.0)));
+    h += max(amount, 0.0) * 0.17 * radial * smoothstep(0.04, 0.3, pr) * reach;
+  }
+
+  // Ripples press in at their centre and ring outwards.
+  for (int i = 0; i < RIPPLE_COUNT; i++) {
+    vec2 r = rippleAt(p, uRipples[i], t, aspect);
+    h -= 0.3 * r.y * cos(r.x * 13.0);
+  }
+  return h;
 }
 
 // Mesh gradient: each colour point drifts on its own Lissajous path and the
@@ -167,13 +244,13 @@ void main() {
   float t = uTime;
 
   // Surface space is square-scaled so folds keep their proportions.
-  vec2 p = (uv - 0.5) * vec2(aspect, 1.0) * 1.9;
+  vec2 p = toSurface(uv, aspect);
 
   // Surface normal by central differences.
   float e = 0.004;
-  float h = height(p, t);
-  float hx = height(p + vec2(e, 0.0), t);
-  float hy = height(p + vec2(0.0, e), t);
+  float h = height(p, t, aspect);
+  float hx = height(p + vec2(e, 0.0), t, aspect);
+  float hy = height(p + vec2(0.0, e), t, aspect);
   float relief = 0.16;
   vec3 n = normalize(vec3(-(hx - h) / e * relief, (hy - h) / e * relief, 1.0));
 
@@ -182,7 +259,10 @@ void main() {
     snoise(vec3(uv * 1.3, t * 0.03 + 20.0)),
     snoise(vec3(uv * 1.3 + 5.0, t * 0.03 + 20.0))
   );
-  vec3 lab = mesh(uv + current + n.xy * 0.05, aspect, t);
+  // The pinch draws the surrounding colours in towards the pointer too.
+  vec2 du = uv - uPinch.xy;
+  vec2 gather = du * uPinch.z * 0.3 * exp(-dot(du * vec2(aspect, 1.0), du * vec2(aspect, 1.0)) / 0.12);
+  vec3 lab = mesh(uv + current + n.xy * 0.05 + gather, aspect, t);
   lab.yz *= 1.12; // a touch more chroma than the flat palette
   vec3 base = oklabToLinear(lab);
 
@@ -236,6 +316,7 @@ uniform vec2 uResolution; // device pixels
 uniform float uPixelRatio; // device pixels per CSS pixel
 uniform float uTime; // seconds
 uniform float uFrame; // grain frame, stepped at GRAIN_FPS
+${INTERACTION}
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -248,12 +329,29 @@ void main() {
   vec2 css = gl_FragCoord.xy / uPixelRatio;
   float y = 1.0 - uv.y; // CSS orientation: y grows downward
 
-  // RGB guns slightly out of register: red and blue pulled apart sideways.
-  float shift = 0.7 * uPixelRatio / uResolution.x;
+  float aspect = uResolution.x / uResolution.y;
+
+  // RGB guns slightly out of register: red and blue pulled apart sideways,
+  // further where the pinch has the picture under strain.
+  vec2 du = (vec2(uv.x, y) - uPinch.xy) * vec2(aspect, 1.0);
+  float strain = max(uPinch.z, 0.0) * exp(-dot(du, du) / 0.08);
+  vec2 split = vec2(0.7 * uPixelRatio / uResolution.x * (1.0 + 2.5 * strain), 0.0);
+
+  // Ripple fronts kick the guns apart radially as they pass.
+  vec2 p = toSurface(vec2(uv.x, y), aspect);
+  vec2 kick = vec2(0.0);
+  for (int i = 0; i < RIPPLE_COUNT; i++) {
+    vec4 r = uRipples[i];
+    vec2 w = rippleAt(p, r, uTime, aspect);
+    vec2 away = p - toSurface(r.xy, aspect);
+    kick += away / (length(away) + 1e-3) * w.y;
+  }
+  split += vec2(kick.x / aspect, -kick.y) * 0.0035;
+
   vec3 col = vec3(
-    texture2D(uScene, uv + vec2(shift, 0.0)).r,
+    texture2D(uScene, uv + split).r,
     texture2D(uScene, uv).g,
-    texture2D(uScene, uv - vec2(shift, 0.0)).b
+    texture2D(uScene, uv - split).b
   );
 
   // Hum bar: a soft brighter band rolling slowly down the screen.
@@ -315,6 +413,21 @@ const TV_MAX_DPR = 2
 const GRAIN_FPS = 24
 /** Start partway into the flow so the first frame is already draped. */
 const DEFAULT_START = 30
+/** Seconds a press must last before it becomes a pinch, so a click only ripples. */
+const HOLD_DELAY = 0.16
+/** Strength of the ripple a press drops. */
+const PRESS_RIPPLE = 1
+/**
+ * The pinch amount is a spring. While held it is near critically damped and
+ * soft, so the tension builds over a second or so; once let go it is stiff and
+ * underdamped, so the cloth snaps back past flat and settles in a few wobbles.
+ */
+const HOLD_SPRING = { stiffness: 5, damping: 4.5 }
+const RELEASE_SPRING = { stiffness: 160, damping: 9 }
+/** How quickly the pinch centre follows a dragging pointer (per second). */
+const PINCH_FOLLOW = 10
+/** Below this amount a release snaps back without sending out a ripple. */
+const RELEASE_RIPPLE_MIN = 0.15
 
 function srgbChannelToLinear(channel: number) {
   const c = channel / 255
@@ -347,6 +460,17 @@ export interface PanelShaderOptions {
 
 export interface PanelShaderHandle {
   setStill(still: boolean): void
+  /**
+   * Pointer pressed at (x, y), in panel fractions with y down: drops a ripple,
+   * and becomes a pinch if held. Ignored while still.
+   */
+  press(x: number, y: number): void
+  /** The pressed pointer moved to (x, y); the pinch follows it. */
+  drag(x: number, y: number): void
+  /** The pointer let go: the pinch snaps back and rings out. */
+  release(): void
+  /** The press was taken over (by scrolling, say): let the pinch go quietly. */
+  cancel(): void
   destroy(): void
 }
 
@@ -460,6 +584,53 @@ export function createPanelShader(
   let elapsed = 0
   let last = performance.now()
   const start = options.startTime ?? DEFAULT_START
+  const shaderTime = () => start + elapsed * SPEED
+
+  // Ripples as (x, y, start, strength), a ring buffer the shaders read whole.
+  const ripples = new Float32Array(RIPPLE_COUNT * 4)
+  let nextRipple = 0
+  const addRipple = (x: number, y: number, strength: number) => {
+    ripples.set([x, y, shaderTime(), strength], nextRipple * 4)
+    nextRipple = (nextRipple + 1) % RIPPLE_COUNT
+  }
+
+  const pinch = {
+    x: 0.5,
+    y: 0.5,
+    pointerX: 0.5,
+    pointerY: 0.5,
+    amount: 0,
+    velocity: 0,
+    pressed: false,
+    pressedAt: 0,
+  }
+
+  const resetPinch = () => {
+    pinch.pressed = false
+    pinch.amount = 0
+    pinch.velocity = 0
+  }
+
+  // Advance the pinch by dt real seconds.
+  const step = (dt: number) => {
+    const holding = pinch.pressed && elapsed - pinch.pressedAt >= HOLD_DELAY
+    const goal = holding ? 1 : 0
+    const { stiffness, damping } = pinch.pressed ? HOLD_SPRING : RELEASE_SPRING
+    // Semi-implicit Euler in small substeps keeps the stiff release spring stable.
+    const substeps = Math.ceil(dt * 240)
+    const h = dt / Math.max(1, substeps)
+    for (let i = 0; i < substeps; i++) {
+      pinch.velocity += (stiffness * (goal - pinch.amount) - damping * pinch.velocity) * h
+      pinch.amount += pinch.velocity * h
+    }
+    if (!pinch.pressed && Math.abs(pinch.amount) < 1e-4 && Math.abs(pinch.velocity) < 1e-3) {
+      pinch.amount = 0
+      pinch.velocity = 0
+    }
+    const follow = 1 - Math.exp(-dt * PINCH_FOLLOW)
+    pinch.x += (pinch.pointerX - pinch.x) * follow
+    pinch.y += (pinch.pointerY - pinch.y) * follow
+  }
 
   const resize = () => {
     const dpr = window.devicePixelRatio || 1
@@ -497,7 +668,7 @@ export function createPanelShader(
   const draw = () => {
     if (lost || !satin || !tv) return
     resize()
-    const time = start + elapsed * SPEED
+    const time = shaderTime()
 
     // Pass 1: the satin, into the reduced-resolution target.
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
@@ -505,6 +676,8 @@ export function createPanelShader(
     gl.useProgram(satin.program)
     gl.uniform2f(satin.uniform('uResolution'), targetWidth, targetHeight)
     gl.uniform1f(satin.uniform('uTime'), time)
+    gl.uniform4fv(satin.uniform('uRipples'), ripples)
+    gl.uniform3f(satin.uniform('uPinch'), pinch.x, pinch.y, pinch.amount)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     // Pass 2: the TV finish, at device resolution onto the canvas.
@@ -516,6 +689,8 @@ export function createPanelShader(
     gl.uniform1f(tv.uniform('uPixelRatio'), canvas.width / Math.max(1, canvas.clientWidth))
     gl.uniform1f(tv.uniform('uTime'), time)
     gl.uniform1f(tv.uniform('uFrame'), Math.floor(elapsed * GRAIN_FPS))
+    gl.uniform4fv(tv.uniform('uRipples'), ripples)
+    gl.uniform3f(tv.uniform('uPinch'), pinch.x, pinch.y, pinch.amount)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
 
     if (!firstFrameSent) {
@@ -526,8 +701,10 @@ export function createPanelShader(
 
   const tick = (now: number) => {
     // Clamp the step so a backgrounded tab resumes smoothly instead of jumping.
-    elapsed += Math.min(now - last, 100) / 1000
+    const dt = Math.min(now - last, 100) / 1000
+    elapsed += dt
     last = now
+    step(dt)
     draw()
     frame = requestAnimationFrame(tick)
   }
@@ -585,7 +762,40 @@ export function createPanelShader(
   return {
     setStill(next) {
       still = next
+      if (still) {
+        ripples.fill(0)
+        resetPinch()
+      }
       sync()
+    },
+    press(x, y) {
+      if (still || lost) return
+      pinch.pressed = true
+      pinch.pressedAt = elapsed
+      pinch.pointerX = x
+      pinch.pointerY = y
+      // A fresh pinch starts where the pointer is; one still rebounding stays
+      // put and is pulled over by the follow.
+      if (pinch.amount === 0) {
+        pinch.x = x
+        pinch.y = y
+      }
+      addRipple(x, y, PRESS_RIPPLE)
+    },
+    drag(x, y) {
+      if (!pinch.pressed) return
+      pinch.pointerX = x
+      pinch.pointerY = y
+    },
+    release() {
+      if (!pinch.pressed) return
+      pinch.pressed = false
+      if (pinch.amount > RELEASE_RIPPLE_MIN) {
+        addRipple(pinch.x, pinch.y, 0.5 + pinch.amount)
+      }
+    },
+    cancel() {
+      pinch.pressed = false
     },
     destroy() {
       stop()

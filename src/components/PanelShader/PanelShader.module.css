@@ -14,3 +14,20 @@
 .canvas[data-ready] {
   opacity: 1;
 }
+
+/*
+ * Pressable once the shader runs (not with reduced motion): a grab hand, and
+ * no text selection, tap flash or touch callout to get in the way of a hold.
+ * Vertical touch drags still scroll the page.
+ */
+.canvas[data-ready][data-interactive] {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.canvas[data-ready][data-held] {
+  cursor: grabbing;
+}
