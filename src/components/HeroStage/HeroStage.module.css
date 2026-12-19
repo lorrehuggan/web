@@ -45,31 +45,29 @@
   overflow: hidden;
 
   /*
-   * Soft glows over a violet → pink → orange sweep: blue rising from the
-   * bottom left, a pale lavender haze low on the left, orange and gold at the
-   * top right, lilac pooling bottom right. Positions are percentages, so the
+   * Soft glows over a plum → orchid → rose sweep, all from the site palette:
+   * periwinkle rising from the bottom left, an orchid haze low on the left,
+   * coral rose at the top and centre, deep plum pooling bottom right, and one
+   * small tangerine spark at the top right. Positions are percentages, so the
    * blend keeps its layout at any panel shape. PanelShader paints the same
    * blend in motion over this; keep the two in step.
    */
   background:
-    radial-gradient(38% 42% at 0% 100%, #7fb6ff 0%, rgb(127 182 255 / 0%) 100%),
-    radial-gradient(32% 55% at 32% 90%, #c7adf9 0%, rgb(199 173 249 / 0%) 100%),
-    radial-gradient(22% 60% at 47% 8%, rgb(214 116 230 / 85%) 0%, rgb(214 116 230 / 0%) 100%),
-    radial-gradient(30% 75% at 61% 0%, #fa7448 0%, rgb(250 116 72 / 0%) 100%),
-    radial-gradient(26% 55% at 100% 0%, #ffc13c 0%, rgb(255 193 60 / 0%) 100%),
-    radial-gradient(16% 42% at 86% 32%, #f2b98a 0%, rgb(242 185 138 / 0%) 100%),
-    radial-gradient(28% 60% at 76% 100%, #c381ea 0%, rgb(195 129 234 / 0%) 100%),
-    radial-gradient(14% 50% at 100% 80%, #f79a63 0%, rgb(247 154 99 / 0%) 100%),
-    radial-gradient(30% 60% at 57% 62%, #e468c0 0%, rgb(228 104 192 / 0%) 100%),
+    radial-gradient(40% 44% at 0% 100%, #85bafc 0%, rgb(133 186 252 / 0%) 100%),
+    radial-gradient(32% 55% at 30% 88%, #b489f7 0%, rgb(180 137 247 / 0%) 100%),
+    radial-gradient(24% 60% at 47% 8%, rgb(231 113 190 / 85%) 0%, rgb(231 113 190 / 0%) 100%),
+    radial-gradient(10% 16% at 96% 3%, rgb(251 120 66 / 70%) 0%, rgb(251 120 66 / 0%) 100%),
+    radial-gradient(30% 60% at 80% 100%, #7b40b8 0%, rgb(123 64 184 / 0%) 100%),
+    radial-gradient(30% 60% at 58% 60%, #e771be 0%, rgb(231 113 190 / 0%) 100%),
+    radial-gradient(26% 50% at 100% 45%, #b489f7 0%, rgb(180 137 247 / 0%) 100%),
     linear-gradient(
       90deg,
-      #a487f7 0%,
-      #b689f2 22%,
-      #d277e3 40%,
-      #e56bbf 55%,
-      #f57c84 70%,
-      #f7a96f 85%,
-      #fbb04a 100%
+      #7b40b8 0%,
+      #9a63d8 22%,
+      #b489f7 42%,
+      #d27ad0 62%,
+      #e771be 80%,
+      #b489f7 100%
     );
 }
 

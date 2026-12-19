@@ -287,17 +287,17 @@ void main() {
 `
 
 /**
- * The mesh's colour points: the panel's CSS palette, each placed where that
+ * The mesh's colour points: the site palette, each placed where that
  * colour glows in the static gradient. Positions are panel fractions, y down.
  */
 const POINTS: readonly { readonly color: string; readonly at: readonly [number, number] }[] = [
-  { color: '#9e7aff', at: [0.12, 0.3] }, // violet, left
-  { color: '#7fb6ff', at: [0.02, 0.98] }, // blue, rising bottom left
-  { color: '#d674e6', at: [0.45, 0.1] }, // orchid, top middle
-  { color: '#e95fb4', at: [0.55, 0.62] }, // pink, centre
-  { color: '#fa7448', at: [0.7, 0.05] }, // coral, top right
-  { color: '#ffc13c', at: [1.0, 0.25] }, // gold, right
-  { color: '#c381ea', at: [0.8, 0.98] }, // lilac, bottom right
+  { color: '#7b40b8', at: [0.1, 0.3] }, // deep plum violet, left
+  { color: '#85bafc', at: [0.02, 0.98] }, // sky periwinkle, rising bottom left
+  { color: '#e771be', at: [0.45, 0.08] }, // coral rose, top middle
+  { color: '#b489f7', at: [0.58, 0.6] }, // orchid violet, centre
+  { color: '#fb7842', at: [1.1, -0.08] }, // warm tangerine, off the corner so only a spark shows
+  { color: '#b489f7', at: [1.0, 0.45] }, // orchid violet, right
+  { color: '#7b40b8', at: [0.82, 0.98] }, // deep plum violet, bottom right
 ]
 
 /** Speed of the flow, in shader seconds per real second. */

@@ -78,7 +78,7 @@
 }
 
 .primary:hover {
-  background: var(--color-text-muted);
+  background: var(--button-primary-bg-hover);
 }
 
 .secondary {
@@ -87,7 +87,7 @@
 }
 
 .secondary:hover {
-  background: var(--color-border);
+  background: var(--button-secondary-bg-hover);
 }
 
 .badge {
@@ -97,7 +97,7 @@
   width: 0.4rem;
   height: 0.4rem;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-spark);
 }
 
 /* Left-column sections that scroll past the pinned head scene. */

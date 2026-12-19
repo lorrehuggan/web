@@ -50,61 +50,71 @@
   [data-surface='paper'] {
     color-scheme: light;
 
-    --color-bg: var(--paper);
-    --color-surface: var(--paper-deep);
-    --color-surface-inverse: var(--ink);
-    --color-text: var(--ink);
-    --color-text-muted: var(--stone-600);
-    --color-text-subtle: rgb(35 35 35 / 35%);
-    --color-text-inverse: var(--white);
-    --color-border: var(--stone-300);
-    --color-hairline: var(--stone-200);
-    --color-accent: var(--signal);
-    --color-focus: var(--ink);
+    --color-bg: var(--gallery-white);
+    --color-surface: var(--cool-white);
+    --color-surface-inverse: var(--plum-black);
+    --color-text: var(--plum-black);
+    --color-text-muted: rgb(18 14 26 / 64%);
+    --color-text-subtle: rgb(18 14 26 / 38%);
+    --color-text-inverse: var(--gallery-white);
+    --color-border: rgb(18 14 26 / 16%);
+    --color-hairline: rgb(18 14 26 / 8%);
+    --color-link: var(--deep-plum-violet);
+    --color-accent: var(--deep-plum-violet);
+    --color-spark: var(--warm-tangerine);
+    --color-focus: var(--deep-plum-violet);
 
     /* Buttons */
-    --button-primary-bg: var(--ink);
-    --button-primary-text: var(--white);
-    --button-secondary-bg: var(--stone-200);
-    --button-secondary-text: var(--ink);
+    --button-primary-bg: var(--plum-black);
+    --button-primary-bg-hover: var(--deep-plum-violet);
+    --button-primary-text: var(--gallery-white);
+    --button-secondary-bg: var(--cool-white);
+    --button-secondary-bg-hover: rgb(18 14 26 / 8%);
+    --button-secondary-text: var(--plum-black);
   }
 
   [data-surface='ink'] {
     color-scheme: dark;
 
-    --color-bg: var(--ink);
-    --color-surface: var(--ink-raised);
-    --color-surface-inverse: var(--paper);
-    --color-text: var(--white);
-    --color-text-muted: rgb(255 255 255 / 60%);
+    --color-bg: var(--plum-black);
+    --color-surface: rgb(255 255 255 / 6%);
+    --color-surface-inverse: var(--gallery-white);
+    --color-text: var(--gallery-white);
+    --color-text-muted: rgb(255 255 255 / 64%);
     --color-text-subtle: rgb(255 255 255 / 40%);
-    --color-text-inverse: var(--ink);
+    --color-text-inverse: var(--plum-black);
     --color-border: rgb(255 255 255 / 20%);
     --color-hairline: rgb(255 255 255 / 10%);
-    --color-focus: var(--white);
-    --button-primary-bg: var(--white);
-    --button-primary-text: var(--ink);
+    --color-link: var(--orchid-violet);
+    --color-accent: var(--orchid-violet);
+    --color-focus: var(--orchid-violet);
+    --button-primary-bg: var(--gallery-white);
+    --button-primary-bg-hover: var(--orchid-violet);
+    --button-primary-text: var(--plum-black);
     --button-secondary-bg: rgb(255 255 255 / 10%);
-    --button-secondary-text: var(--white);
+    --button-secondary-bg-hover: rgb(255 255 255 / 18%);
+    --button-secondary-text: var(--gallery-white);
   }
 
   :root {
-    /* Palette: raw values. Use them only in the semantic tokens, never in components.
-       (System taken from docs/reference/contentarchitecture.) */
-    --paper: #f1eee7;
-    --paper-deep: #e7e3da;
-    --ink: #232323;
-    --ink-raised: #2c2c2c;
-    --ink-deep: #1a1a1a;
-    --stone-600: #5b5a56;
-    --stone-300: #c8c5c0;
-    --stone-200: #dedede;
-    --white: #fff;
-    --signal: #a5a0f0;
-    --tan: #d6a878;
-    --sky: #9fb6d6;
+    /*
+     * Palette: raw values. Use them only in the semantic tokens and the hero
+     * panel, never directly in other components. Target share of the page in
+     * brackets: mostly white and plum-black, the colours as flat accents.
+     */
+    --gallery-white: #fff; /* 46%: primary ground */
+    --cool-white: #f6f5fa; /* 18%: tinted panels and surfaces */
+    --plum-black: #120e1a; /* 16%: ink and flat poster panels */
+    --deep-plum-violet: #7b40b8; /* 6%: flat accent blocks, pills and links */
+    --orchid-violet: #b489f7; /* 5%: flat accent blocks and pills */
+    --sky-periwinkle: #85bafc; /* 4%: flat accent blocks and pills */
+    --coral-rose: #e771be; /* 2%: restrained flat accent */
+    --warm-tangerine: #fb7842; /* 3%: a tiny warm spark or dot only */
 
-    /* Iridescent palette (from the Superlogical badge; see --gradient-iridescent) */
+    /*
+     * Icon artwork only: the colours baked into public/icon and public/badge.
+     * The icon stays untouched, so these stay out of the site palette.
+     */
     --iris-violet: #9e7aff;
     --iris-pink: #f379c2;
     --iris-peach: #ff986a;
@@ -305,7 +315,7 @@
   }
 
   a {
-    color: inherit;
+    color: var(--color-link);
     text-underline-offset: 0.2em;
   }
 
